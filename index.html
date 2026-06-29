@@ -1,0 +1,175 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2822
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww37900\viewh19680\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 <!DOCTYPE html>\
+<html lang="it">\
+<head>\
+    <meta charset="UTF-8">\
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">\
+    <title>My English Notebook</title>\
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>\
+    <style>\
+        * \{ box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; \}\
+        body \{ background-color: #f5f5f7; color: #1d1d1f; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; \}\
+        .container \{ max-width: 500px; width: 100%; \}\
+        h1 \{ font-size: 24px; text-align: center; margin-bottom: 20px; \}\
+        .card \{ background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; \}\
+        textarea \{ width: 100%; height: 90px; border: 1px solid #d2d2d7; border-radius: 8px; padding: 10px; font-size: 16px; resize: none; margin-bottom: 10px; \}\
+        \
+        /* Contenitore pulsanti d'azione */\
+        .action-buttons \{ display: flex; gap: 10px; margin-bottom: 10px; \}\
+        \
+        button \{ width: 100%; color: white; border: none; border-radius: 8px; padding: 12px; font-size: 16px; font-weight: bold; cursor: pointer; \}\
+        .btn-primary \{ background-color: #0071e3; \}\
+        .btn-primary:active \{ background-color: #005bb5; \}\
+        .btn-secondary \{ background-color: #34c759; \}\
+        .btn-secondary:active \{ background-color: #248a3d; \}\
+        \
+        button:disabled \{ background-color: #a2a2a6; cursor: not-allowed; \}\
+        \
+        /* Nascondiamo l'input file nativo brutto, lo attiveremo tramite il pulsante "Foto" */\
+        #cameraInput \{ display: none; \}\
+        \
+        .status-msg \{ font-size: 14px; color: #86868b; text-align: center; margin-top: 5px; font-style: italic; \}\
+        \
+        .word-list \{ list-style: none; padding: 0; margin: 0; \}\
+        .word-item \{ background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; justify-content: space-between; align-items: center; gap: 10px; \}\
+        .text-container \{ display: flex; justify-content: space-between; align-items: center; flex-grow: 1; margin-right: 10px; \}\
+        .english \{ font-weight: 600; color: #1d1d1f; max-width: 50%; word-break: break-word; \}\
+        .italian \{ color: #0071e3; font-weight: 500; max-width: 50%; text-align: right; word-break: break-word; \}\
+        .delete-btn \{ width: auto; background-color: #ff3b30; color: white; border: none; border-radius: 6px; padding: 6px 12px; font-size: 14px; font-weight: normal; cursor: pointer; \}\
+        .delete-btn:active \{ background-color: #cc2e24; \}\
+    </style>\
+</head>\
+<body>\
+\
+<div class="container">\
+    <h1>\uc0\u55357 \u56541  My English Notebook</h1>\
+    \
+    <div class="card">\
+        <textarea id="inputText" placeholder="Scrivi oppure fai una foto a una frase in inglese..."></textarea>\
+        \
+        <div class="action-buttons">\
+            <button id="cameraBtn" class="btn-secondary" onclick="document.getElementById('cameraInput').click()">\uc0\u55357 \u56568  Fai Foto</button>\
+            <button id="translateBtn" class="btn-primary" onclick="aggiungiParola()">Traduci e Salva</button>\
+        </div>\
+        \
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" onchange="elaboraFoto(event)">\
+        \
+        <div id="statusLabel" class="status-msg"></div>\
+    </div>\
+\
+    <h2>Il tuo Archivio</h2>\
+    <ul id="vocabList" class="word-list"></ul>\
+</div>\
+\
+<script>\
+    document.addEventListener('DOMContentLoaded', mostraVocaboli);\
+\
+    // Funzione che gestisce la foto scattata\
+    async function elaboraFoto(event) \{\
+        const file = event.target.files[0];\
+        if (!file) return;\
+\
+        const statusLabel = document.getElementById('statusLabel');\
+        const cameraBtn = document.getElementById('cameraBtn');\
+        const translateBtn = document.getElementById('translateBtn');\
+\
+        // Disabilitiamo temporaneamente l'interfaccia durante la lettura\
+        statusLabel.innerText = "Lettura testo dall'immagine in corso...";\
+        cameraBtn.disabled = true;\
+        translateBtn.disabled = true;\
+\
+        try \{\
+            // Avviamo Tesseract per analizzare l'immagine impostando la lingua inglese ('eng')\
+            const result = await Tesseract.recognize(file, 'eng');\
+            \
+            // Puliamo il testo estratto da spazi vuoti eccessivi o a capo inutili\
+            const testoEstratto = result.data.text.trim().replace(/\\n+/g, ' ');\
+\
+            if (testoEstratto) \{\
+                document.getElementById('inputText').value = testoEstratto;\
+                statusLabel.innerText = "Testo estratto con successo!";\
+            \} else \{\
+                statusLabel.innerText = "Non sono riuscito a trovare testo nitido. Riprova.";\
+            \}\
+        \} catch (errore) \{\
+            console.error(errore);\
+            statusLabel.innerText = "Errore durante la lettura dell'immagine.";\
+        \} finally \{\
+            // Ripristiniamo i pulsanti\
+            cameraBtn.disabled = false;\
+            translateBtn.disabled = false;\
+            // Puliamo l'input file per permettere di scattare un'altra foto subito dopo\
+            event.target.value = '';\
+        \}\
+    \}\
+\
+    async function aggiungiParola() \{\
+        const infoInglese = document.getElementById('inputText').value.trim();\
+        if (!infoInglese) return;\
+\
+        const btn = document.getElementById('translateBtn');\
+        document.getElementById('statusLabel').innerText = "";\
+        btn.disabled = true;\
+        btn.innerText = "Traduzione...";\
+\
+        try \{\
+            const url = `https://api.mymemory.translated.net/get?q=$\{encodeURIComponent(infoInglese)\}&langpair=en|it`;\
+            const risposta = await fetch(url);\
+            const dati = await risposta.json();\
+            \
+            const infoItaliano = dati.responseData.translatedText;\
+            const nuovoVocabolo = \{ inglese: infoInglese, italiano: infoItaliano \};\
+\
+            let archivio = JSON.parse(localStorage.getItem('myVocab')) || [];\
+            archivio.unshift(nuovoVocabolo);\
+            localStorage.setItem('myVocab', JSON.stringify(archivio));\
+\
+            document.getElementById('inputText').value = '';\
+            mostraVocaboli();\
+\
+        \} catch (errore) \{\
+            alert("Errore con la traduzione. Riprova.");\
+            console.error(errore);\
+        \} finally \{\
+            btn.disabled = false;\
+            btn.innerText = "Traduci e Salva";\
+        \}\
+    \}\
+\
+    function mostraVocaboli() \{\
+        const lista = document.getElementById('vocabList');\
+        lista.innerHTML = '';\
+        const archivio = JSON.parse(localStorage.getItem('myVocab')) || [];\
+\
+        archivio.forEach((item, index) => \{\
+            const li = document.createElement('li');\
+            li.className = 'word-item';\
+            li.innerHTML = `\
+                <div class="text-container">\
+                    <span class="english">$\{item.inglese\}</span>\
+                    <span class="italian">$\{item.italiano\}</span>\
+                </div>\
+                <button class="delete-btn" onclick="eliminaParola($\{index\})">Elimina</button>\
+            `;\
+            lista.appendChild(li);\
+        \});\
+    \}\
+\
+    function eliminaParola(index) \{\
+        if (confirm("Vuoi davvero eliminare questa parola?")) \{\
+            let archivio = JSON.parse(localStorage.getItem('myVocab')) || [];\
+            archivio.splice(index, 1);\
+            localStorage.setItem('myVocab', JSON.stringify(archivio));\
+            mostraVocaboli();\
+        \}\
+    \}\
+</script>\
+\
+</body>\
+</html>}
